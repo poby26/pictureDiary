@@ -1,6 +1,6 @@
 # 📋 [오늘사진일기] 프로젝트 인수인계 및 진행 내역 지침서 (HANDOVER.md)
 
-> **문서 버전**: v1.0.0  
+> **문서 버전**: v1.1.0  
 > **최종 갱신일**: 2026년 12월 9일  
 > **프로젝트 경로**: `<workspace>/pictureDiary` (예: `d:\workspace\pictureDiary`, `c:\dev\workspace\pictureDiary` 등 PC별 클론 경로)  
 > **Git 원격 저장소**: `https://github.com/poby26/pictureDiary.git` (기본 브랜치: `main`, 로그인 계정: `poby26`)  
@@ -24,8 +24,10 @@
   pictureDiary/
   ├── AGENTS.md                            # Expo/React Native 에이전트 규칙
   ├── README.md                            # 프로젝트 소개 및 실행/검증 가이드 (한국어)
-  ├── app.json                             # Expo 앱 설정 (오늘사진일기, 라이트 모드, 이미지 피커 권한)
+  ├── app.json                             # Expo 앱 설정 (오늘사진일기, 라이트 모드, 이미지 피커 권한, 아이콘/스플래시)
+  ├── metro.config.js                      # Metro 설정 (웹 환경 zustand CJS 해석)
   ├── package.json                         # 의존성 및 실행 스크립트 (main: expo-router/entry)
+  ├── assets/images/                       # 공식 앱 아이콘(pictureDiary_Icon.jpg 기반 PNG 5종)
   ├── docs/
   │   ├── HANDOVER.md                      # [본 문서] 프로젝트 인수인계 및 진행 내역 지침서
   │   ├── SPEC.md                          # 기획 및 5개 화면 상세 명세서
@@ -148,6 +150,15 @@
 - [`src/utils/alert.ts`](src/utils/alert.ts) (`showAlert`)를 추가해 웹 환경에서도 `window.alert`로 유효성 검증 및 저장 오류 알림이 정상 표시되도록 수정했습니다.
 - [`write.tsx`](src/app/write.tsx)에 인라인 오류 안내 배너(`errorBanner`)를 추가하고 `npx expo lint` 및 `npx tsc --noEmit` 0 오류 통과를 확인했습니다.
 
+### ✅ [후속 개선 4] 웹 번들(`fetchThenEvalJs.js`) 및 SVG(`WebShape.js`) 오류 해결 완료
+- [`metro.config.js`](metro.config.js)를 생성해 웹 번들 시 `zustand` v5 ESM(`.mjs`)의 `import.meta.env` 구문 대신 CommonJS(`require`/`default`) 엔트리를 사용하도록 설정해 `fetchThenEvalJs.js:20` 오류를 해결했습니다.
+- [`app.json`](app.json)의 `"web.output"`을 `"server"`에서 `"single"`(SPA 모드)로 변경하고, `npx expo export --platform web` 정상 빌드(`import.meta hits: 0`)를 확인했습니다.
+- `react-native-svg` 웹 렌더링 중 `origin` 속성이 `transform-origin`으로 변환되던 DOM 경고를 제거했습니다.
+
+### ✅ [후속 개선 5] 공식 앱 아이콘 · 스플래시 · 파비콘 및 UI 아이콘 교체 완료
+- [`assets/images/pictureDiary_Icon.jpg`](assets/images/pictureDiary_Icon.jpg)를 원본으로 `icon.png`, `splash-icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `favicon.png` 5종 PNG 에셋을 생성해 [`app.json`](app.json)에 반영했습니다.
+- [`AppIcon.tsx`](src/components/diary/AppIcon.tsx)가 기존 SVG 대신 공식 이미지(`pictureDiary_Icon.jpg`)를 `expo-image`로 렌더링하도록 교체했습니다. (`npx expo lint`, `npx tsc --noEmit` 0 오류 통과)
+
 ---
 
 ## 🚀 5. 앞으로 남은 작업 로드맵 (Upcoming Roadmap)
@@ -160,7 +171,7 @@
 - 웹 환경에서 `localStorage` 용량 제한 대비 이미지 리사이즈/압축 필요 여부 확인
 
 ### 🎯 [2순위] 공식 앱 아이콘 · 스플래시 이미지 및 EAS 빌드 준비
-- `assets/` 내 앱 아이콘 및 스플래시 이미지 커스터마이징
+- [x] `assets/images/` 내 공식 앱 아이콘(`icon.png`, `android-icon-*`), `splash-icon.png`, `favicon.png` 커스터마이징 및 [`app.json`](app.json) / [`AppIcon.tsx`](src/components/diary/AppIcon.tsx) 반영
 - 추후 실기기 배포 테스트 시 `eas.json` 구성 및 EAS Build(`npx eas-cli@latest build`) 진행
 
 ### 🎯 [3순위] Git 초기 커밋 및 원격 저장소 동기화
