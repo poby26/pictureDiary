@@ -1,11 +1,14 @@
-import React, { ComponentRef, ReactNode, useRef, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+/**
+ * @file ManuscriptGrid.tsx
+ * @description
+ * 200자 원고지(가로 10칸 × 세로 20줄) UI 컴포넌트입니다.
+ * - 작성 모드(`editable=true`): Stitch `03_write_diary.html` 명세에 따라
+ *   상단 라벨/카운터 → 분리된 `TextInput` 입력창 → 하단 200칸 원고지 카드 순으로 렌더링하며 실시간 동기화됩니다.
+ * - 보기 모드(`editable=false`): 읽기 전용 200칸 원고지와 우하단 `참! 잘했어요` 도장 오버레이를 표시합니다.
+ */
+
+import React, { ReactNode, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DiaryColors, Radius, Spacing, Typography } from '@/constants/theme';
 import { MAX_CONTENT_LENGTH } from '@/types/diary';
@@ -15,8 +18,10 @@ const ROWS = MAX_CONTENT_LENGTH / COLS; // 20줄
 
 interface ManuscriptGridProps {
   value: string;
+  /** true: 입력창 + 실시간 원고지 동기화, false: 읽기 전용 원고지 */
   editable?: boolean;
   onChangeText?: (text: string) => void;
+  label?: string;
   placeholder?: string;
   /** 일기 보기 화면 등에서 우하단에 도장을 겹쳐 표시할 때 사용 */
   overlaySlot?: ReactNode;
@@ -24,41 +29,35 @@ interface ManuscriptGridProps {
 
 /**
  * 200자 원고지 그리드 (10열 × 20행)
- * - 작성 모드: 탭하면 숨겨진 TextInput에 포커스되어 한글 조합 및 200자 입력 지원
- * - 보기 모드: 읽기 전용 원고지 + 도장 오버레이 지원
+ * - 작성 모드(editable=true): 상단 라벨/카운터 + 분리된 텍스트 입력창 + 하단 200칸 원고지 표시
+ * - 보기 모드(editable=false): 읽기 전용 200칸 원고지 + 도장 오버레이 + 하단 글자 수
  */
 export function ManuscriptGrid({
   value,
   editable = false,
   onChangeText,
-  placeholder = '여기를 눌러 오늘의 일기를 200자 이내로 적어보세요.',
+  label = '일기 내용 (원고지 200자)',
+  placeholder = '여기에 내용을 입력하면 아래 원고지에 한 글자씩 채워집니다 (최대 200자)',
   overlaySlot,
 }: ManuscriptGridProps) {
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [isFocused, setIsFocused] = useState(false);
 
+  // 200자 초과 입력 방어 및 유니코드 문자 단위(이모지/한글 포함) 배열 변환
   const normalized = value.slice(0, MAX_CONTENT_LENGTH);
   const chars = Array.from(normalized);
 
-  const handlePress = () => {
-    if (editable) {
-      inputRef.current?.focus();
-    }
-  };
-
   return (
     <View style={styles.wrapper}>
-      <Pressable
-        onPress={handlePress}
-        disabled={!editable}
-        style={[
-          styles.paper,
-          isFocused && editable && styles.paperFocused,
-        ]}
-      >
-        {editable ? (
+      {editable ? (
+        <>
+          <View style={styles.headerRow}>
+            <Text style={styles.headerLabel}>{label}</Text>
+            <Text style={styles.headerCounter}>
+              {chars.length} / {MAX_CONTENT_LENGTH}자
+            </Text>
+          </View>
+
           <TextInput
-            ref={inputRef}
             value={normalized}
             onChangeText={(text) =>
               onChangeText?.(text.slice(0, MAX_CONTENT_LENGTH))
@@ -67,11 +66,19 @@ export function ManuscriptGrid({
             onBlur={() => setIsFocused(false)}
             multiline
             maxLength={MAX_CONTENT_LENGTH}
-            style={styles.hiddenInput}
+            placeholder={placeholder}
+            placeholderTextColor={DiaryColors.onSurfaceVariant}
+            textAlignVertical="top"
+            style={[
+              styles.textarea,
+              isFocused && styles.textareaFocused,
+            ]}
             accessibilityLabel="일기 본문 200자 입력"
           />
-        ) : null}
+        </>
+      ) : null}
 
+      <View style={styles.paperOuter}>
         <View style={styles.grid}>
           {Array.from({ length: ROWS }).map((_, rowIdx) => (
             <View
@@ -84,8 +91,6 @@ export function ManuscriptGrid({
               {Array.from({ length: COLS }).map((__, colIdx) => {
                 const cellIndex = rowIdx * COLS + colIdx;
                 const char = chars[cellIndex] ?? '';
-                const isCursorCell =
-                  editable && isFocused && cellIndex === chars.length;
 
                 return (
                   <View
@@ -93,7 +98,6 @@ export function ManuscriptGrid({
                     style={[
                       styles.cell,
                       colIdx === COLS - 1 && styles.lastCell,
-                      isCursorCell && styles.cursorCell,
                     ]}
                   >
                     <Text style={styles.cellText}>
@@ -106,31 +110,21 @@ export function ManuscriptGrid({
           ))}
         </View>
 
-        {editable && chars.length === 0 && !isFocused ? (
-          <View style={styles.placeholderOverlay} pointerEvents="none">
-            <Text style={styles.placeholderText}>{placeholder}</Text>
-          </View>
-        ) : null}
-
         {overlaySlot ? (
           <View style={styles.overlaySlot} pointerEvents="none">
             {overlaySlot}
           </View>
         ) : null}
-      </Pressable>
-
-      <View style={styles.footer}>
-        {editable ? (
-          <Text style={styles.helperText}>
-            원고지를 눌러 내용을 입력하거나 수정하세요
-          </Text>
-        ) : (
-          <View />
-        )}
-        <Text style={styles.counter}>
-          {chars.length} / {MAX_CONTENT_LENGTH}자
-        </Text>
       </View>
+
+      {!editable ? (
+        <View style={styles.footer}>
+          <View />
+          <Text style={styles.headerCounter}>
+            {chars.length} / {MAX_CONTENT_LENGTH}자
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -139,25 +133,47 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: Spacing.xs,
   },
-  paper: {
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerLabel: {
+    ...Typography.labelSm,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  headerCounter: {
+    ...Typography.monoSm,
+    color: DiaryColors.tertiary,
+  },
+  textarea: {
+    minHeight: 68,
+    backgroundColor: DiaryColors.surfaceContainerLowest,
+    borderWidth: 2,
+    borderColor: DiaryColors.outlineVariant,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+    ...Typography.bodyMd,
+    color: DiaryColors.onSurface,
+  },
+  textareaFocused: {
+    borderColor: DiaryColors.primary,
+  },
+  paperOuter: {
     position: 'relative',
     backgroundColor: DiaryColors.surfaceContainerLowest,
     borderWidth: 2,
     borderColor: DiaryColors.onSurface,
     borderRadius: Radius.md,
+    padding: Spacing.sm,
     overflow: 'hidden',
-  },
-  paperFocused: {
-    borderColor: DiaryColors.tertiary,
-  },
-  hiddenInput: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    opacity: 0,
   },
   grid: {
     width: '100%',
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderColor: DiaryColors.primaryContainer,
   },
   row: {
     flexDirection: 'row',
@@ -165,7 +181,7 @@ const styles = StyleSheet.create({
     borderBottomColor: DiaryColors.primaryContainer,
   },
   lastRow: {
-    borderBottomWidth: 0,
+    // 외곽선 중복 방지가 아니라 전체 격자 하단 선 유지
   },
   cell: {
     flex: 1,
@@ -174,32 +190,15 @@ const styles = StyleSheet.create({
     borderRightColor: DiaryColors.primaryContainer,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: DiaryColors.surfaceContainerLowest,
   },
   lastCell: {
-    borderRightWidth: 0,
-  },
-  cursorCell: {
-    backgroundColor: DiaryColors.surfaceContainerLow,
+    // 우측 격자선 유지
   },
   cellText: {
     ...Typography.bodyMd,
     color: DiaryColors.onSurface,
     lineHeight: 20,
-  },
-  placeholderOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  placeholderText: {
-    ...Typography.bodyMd,
-    color: DiaryColors.outline,
-    textAlign: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.sm,
   },
   overlaySlot: {
     position: 'absolute',
@@ -211,13 +210,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 2,
-  },
-  helperText: {
-    ...Typography.labelSm,
-    color: DiaryColors.onSurfaceVariant,
-  },
-  counter: {
-    ...Typography.monoSm,
-    color: DiaryColors.onSurfaceVariant,
   },
 });

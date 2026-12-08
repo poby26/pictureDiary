@@ -1,3 +1,10 @@
+/**
+ * @file WeatherChips.tsx
+ * @description
+ * 일기 작성 화면에서 오늘의 날씨(맑음/흐림/눈/비/기타)를 캡슐 칩으로 선택하는 컴포넌트입니다.
+ * '기타'를 선택하면 최대 10자까지 직접 입력할 수 있는 텍스트 필드와 글자 수 카운터가 하단에 노출됩니다.
+ */
+
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
@@ -17,6 +24,7 @@ import {
 
 interface WeatherChipsProps {
   selected: WeatherType;
+  /** 'other' 선택 시 사용자가 입력한 커스텀 날씨 문자열 */
   customValue: string;
   onSelect: (weather: WeatherType) => void;
   onChangeCustom: (text: string) => void;

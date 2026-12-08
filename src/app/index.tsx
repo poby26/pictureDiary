@@ -1,3 +1,12 @@
+/**
+ * @file index.tsx
+ * @description
+ * 앱의 메인 진입 화면인 '홈 - 달력' 화면입니다 (`02_home_calendar.html`).
+ * - 상단 앱 바: 브랜드 아이콘/타이틀 및 전체 일기 목록(`/list`) 이동 버튼
+ * - 오늘 일기 CTA 카드 & 상태 카드: 오늘 작성 여부에 따라 '일기 쓰기' 또는 '오늘 일기 보기' 안내
+ * - 월간 달력: 월 이동, 작성 완료 날짜에 `참! 잘했어요` 소형 도장 표시(탭 시 상세 보기), 오늘 날짜 강조
+ */
+
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -29,12 +38,14 @@ export default function HomeCalendarScreen() {
 
   const now = new Date();
   const todayKey = toDateKey(now);
+  // 달력에서 현재 조회 중인 연/월 상태
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
 
   const todayEntry = entries[todayKey];
   const monthKey = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
 
+  /** 현재 보고 있는 달력 월에 작성된 총 일기 편수 */
   const monthCount = useMemo(
     () =>
       Object.values(entries).filter(

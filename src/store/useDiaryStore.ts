@@ -1,3 +1,11 @@
+/**
+ * @file useDiaryStore.ts
+ * @description
+ * 오늘사진 그림일기 앱의 전역 상태 관리 스토어입니다.
+ * Zustand와 `persist` 미들웨어 + `AsyncStorage`를 결합해 모든 일기 데이터를 기기에 영구 저장하며,
+ * 앱 시작 시 스토리지 복원(Hydration) 완료 여부를 `hasHydrated` 플래그로 제공합니다.
+ */
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -11,8 +19,11 @@ import {
 import { toMonthKey } from '@/utils/date';
 import { deleteDiaryImage, saveDiaryImage } from '@/utils/imageStorage';
 
+/** Zustand 일기 스토어 상태 및 액션 인터페이스 */
 interface DiaryState {
+  /** 날짜 키("YYYY-MM-DD")를 키로 사용하는 일기 맵 (하루 1편 규칙 보장) */
   entries: Record<string, DiaryEntry>;
+  /** AsyncStorage에서 초기 데이터 복원이 완료되었는지 여부 (`_layout.tsx` 로딩 화면 제어에 사용) */
   hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
   /** 일기 저장 또는 덮어쓰기 (날짜 ID 기준 하루 1편) */
@@ -103,6 +114,7 @@ export const useDiaryStore = create<DiaryState>()(
     {
       name: 'picture-diary-storage-v1',
       storage: createJSONStorage(() => AsyncStorage),
+      // `hasHydrated` 같은 런타임 제어 플래그는 제외하고 `entries`만 디스크에 직렬화
       partialize: (state) => ({ entries: state.entries }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

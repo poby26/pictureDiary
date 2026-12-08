@@ -1,10 +1,18 @@
+/**
+ * @file write.tsx
+ * @description
+ * '일기 작성' 및 '일기 고쳐 쓰기' 화면입니다 (`03_write_diary.html`).
+ * - 라우트 쿼리 `date`("YYYY-MM-DD")가 전달되고 해당 날짜 일기가 존재하면 수정 모드로 동작합니다.
+ * - 날짜(읽기 전용 인라인), 날씨 칩(기타 직접 입력 포함), 사진 촬영/앨범 선택 모달,
+ *   제목 입력, 분리된 입력창+200자 원고지 그리드, 유효성 검사 후 저장 기능을 제공합니다.
+ */
+
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -24,10 +32,12 @@ import { WeatherChips } from '@/components/diary/WeatherChips';
 import { DiaryColors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useDiaryStore } from '@/store/useDiaryStore';
 import { WeatherType } from '@/types/diary';
+import { showAlert } from '@/utils/alert';
 import { formatKoreanFullDate, toDateKey } from '@/utils/date';
 
 export default function WriteDiaryScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
+  // URL 파라미터로 유효한 날짜 키가 넘어오면 해당 날짜를 대상으로, 아니면 오늘 날짜 사용
   const targetDateKey =
     typeof params.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.date)
       ? params.date
@@ -40,6 +50,7 @@ export default function WriteDiaryScreen() {
 
   const isEditMode = Boolean(existingEntry);
 
+  // 수정 모드인 경우 기존 저장된 값으로 폼 초기값 설정
   const [weather, setWeather] = useState<WeatherType>(
     existingEntry?.weather ?? 'sunny'
   );
@@ -52,12 +63,14 @@ export default function WriteDiaryScreen() {
 
   const [photoModalVisible, setPhotoModalVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  /** 카메라 권한 확인 후 직접 촬영 실행 */
   const handlePickFromCamera = async () => {
     setPhotoModalVisible(false);
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(
+      showAlert(
         '카메라 권한 필요',
         '사진을 직접 촬영하려면 카메라 접근 권한이 필요합니다.'
       );
@@ -73,14 +86,16 @@ export default function WriteDiaryScreen() {
 
     if (!result.canceled && result.assets[0]?.uri) {
       setImageUri(result.assets[0].uri);
+      setErrorMessage(null);
     }
   };
 
+  /** 사진 라이브러리 권한 확인 후 앨범에서 이미지 선택 */
   const handlePickFromLibrary = async () => {
     setPhotoModalVisible(false);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(
+      showAlert(
         '앨범 권한 필요',
         '앨범에서 사진을 고르려면 사진 접근 권한이 필요합니다.'
       );
@@ -96,26 +111,38 @@ export default function WriteDiaryScreen() {
 
     if (!result.canceled && result.assets[0]?.uri) {
       setImageUri(result.assets[0].uri);
+      setErrorMessage(null);
     }
   };
 
+  /** 필수 항목(사진, 제목, 본문, 기타 날씨) 검증 후 Zustand 스토어에 저장 및 상세 화면 이동 */
   const handleSubmit = async () => {
     if (!imageUri) {
-      Alert.alert('사진을 넣어주세요', '오늘의 그림 영역을 눌러 사진을 담아주세요.');
+      const msg = '오늘의 그림 영역을 눌러 사진을 담아주세요.';
+      setErrorMessage(msg);
+      showAlert('사진을 넣어주세요', msg);
       return;
     }
     if (!title.trim()) {
-      Alert.alert('제목을 적어주세요', '오늘의 일기 제목을 입력해 주세요.');
+      const msg = '오늘의 일기 제목을 입력해 주세요.';
+      setErrorMessage(msg);
+      showAlert('제목을 적어주세요', msg);
       return;
     }
     if (!content.trim()) {
-      Alert.alert('내용을 적어주세요', '원고지에 오늘의 일기를 적어주세요.');
+      const msg = '일기 내용을 입력해 주세요.';
+      setErrorMessage(msg);
+      showAlert('내용을 적어주세요', msg);
       return;
     }
     if (weather === 'other' && !weatherCustom.trim()) {
-      Alert.alert('날씨를 적어주세요', '기타 날씨 내용을 직접 입력해 주세요.');
+      const msg = '기타 날씨 내용을 직접 입력해 주세요.';
+      setErrorMessage(msg);
+      showAlert('날씨를 적어주세요', msg);
       return;
     }
+
+    setErrorMessage(null);
 
     try {
       setIsSaving(true);
@@ -129,7 +156,10 @@ export default function WriteDiaryScreen() {
       });
       router.replace(`/diary/${targetDateKey}`);
     } catch {
-      Alert.alert('저장 실패', '일기를 저장하는 중 문제가 발생했습니다.');
+      const msg =
+        '일기를 저장하는 중 문제가 발생했습니다. 사진 용량이 너무 큰 경우 다른 사진을 선택해 주세요.';
+      setErrorMessage(msg);
+      showAlert('저장 실패', msg);
     } finally {
       setIsSaving(false);
     }
@@ -137,7 +167,10 @@ export default function WriteDiaryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <DiaryHeader title={isEditMode ? '일기 고쳐 쓰기' : '일기 작성'} />
+      <DiaryHeader
+        title={isEditMode ? '일기 고쳐 쓰기' : '일기 작성'}
+        centerTitle
+      />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -148,27 +181,19 @@ export default function WriteDiaryScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* 날짜 (자동 입력, 읽기 전용) */}
-          <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>날짜 (자동 입력)</Text>
-            <View style={styles.readonlyDateBox}>
-              <Ionicons
-                name="calendar-outline"
-                size={18}
-                color={DiaryColors.onSurfaceVariant}
-              />
-              <Text style={styles.readonlyDateText}>
-                {formatKoreanFullDate(targetDateKey)}
-              </Text>
-              <Ionicons
-                name="lock-closed-outline"
-                size={16}
-                color={DiaryColors.onSurfaceVariant}
-              />
-            </View>
+          {/* 1. 날짜 (자동 입력, 인라인 텍스트 + 하단 구분선) */}
+          <View style={styles.dateRow}>
+            <Ionicons
+              name="calendar-outline"
+              size={18}
+              color={DiaryColors.tertiary}
+            />
+            <Text style={styles.dateText}>
+              {formatKoreanFullDate(targetDateKey)}
+            </Text>
           </View>
 
-          {/* 오늘의 날씨 */}
+          {/* 2. 오늘의 날씨 */}
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>오늘의 날씨</Text>
             <WeatherChips
@@ -179,7 +204,7 @@ export default function WriteDiaryScreen() {
             />
           </View>
 
-          {/* 오늘의 그림 (사진) */}
+          {/* 3. 오늘의 그림 (사진) */}
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>오늘의 그림 (사진)</Text>
             <Pressable
@@ -212,7 +237,7 @@ export default function WriteDiaryScreen() {
                   <View style={styles.photoEmptyIcon}>
                     <Ionicons
                       name="camera-outline"
-                      size={28}
+                      size={26}
                       color={DiaryColors.tertiary}
                     />
                   </View>
@@ -225,28 +250,39 @@ export default function WriteDiaryScreen() {
             </Pressable>
           </View>
 
-          {/* 일기 제목 */}
+          {/* 4. 일기 제목 */}
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>일기 제목</Text>
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder="오늘의 제목을 적어주세요"
-              placeholderTextColor={DiaryColors.outline}
+              placeholder="오늘 하루를 대표하는 제목을 적어주세요"
+              placeholderTextColor={DiaryColors.onSurfaceVariant}
               maxLength={40}
               style={styles.titleInput}
             />
           </View>
 
-          {/* 일기 내용 (원고지 200자) */}
-          <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>일기 내용 (원고지 200자)</Text>
-            <ManuscriptGrid
-              value={content}
-              editable
-              onChangeText={setContent}
-            />
-          </View>
+          {/* 5. 일기 내용 (입력창 + 분리된 원고지 200자) */}
+          <ManuscriptGrid
+            value={content}
+            editable
+            onChangeText={(text) => {
+              setContent(text);
+              if (errorMessage) setErrorMessage(null);
+            }}
+          />
+
+          {errorMessage ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Ionicons
+                name="alert-circle-outline"
+                size={18}
+                color={DiaryColors.onErrorContainer}
+              />
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
+            </View>
+          ) : null}
 
           <DiaryButton
             label={isSaving ? '저장하는 중...' : '일기 제출'}
@@ -320,28 +356,24 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
     gap: Spacing.md,
   },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingBottom: Spacing.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: DiaryColors.outlineVariant,
+  },
+  dateText: {
+    ...Typography.headlineMd,
+    color: DiaryColors.onSurface,
+  },
   fieldBlock: {
     gap: Spacing.xs,
   },
   fieldLabel: {
     ...Typography.labelSm,
     color: DiaryColors.onSurfaceVariant,
-  },
-  readonlyDateBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: DiaryColors.surfaceContainerLow,
-    borderWidth: 1.5,
-    borderColor: DiaryColors.outlineVariant,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 11,
-  },
-  readonlyDateText: {
-    flex: 1,
-    ...Typography.monoSm,
-    color: DiaryColors.onSurface,
   },
   photoBox: {
     width: '100%',
@@ -350,17 +382,19 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: DiaryColors.onSurface,
     borderRadius: Radius.md,
+    padding: Spacing.sm,
     overflow: 'hidden',
     position: 'relative',
   },
   photoPreview: {
     width: '100%',
     height: '100%',
+    borderRadius: Radius.sm,
   },
   photoChangeBadge: {
     position: 'absolute',
-    right: Spacing.sm,
-    bottom: Spacing.sm,
+    right: Spacing.md,
+    bottom: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
@@ -377,25 +411,28 @@ const styles = StyleSheet.create({
   },
   photoEmpty: {
     flex: 1,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: DiaryColors.outlineVariant,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.xs,
     padding: Spacing.md,
-    backgroundColor: DiaryColors.surfaceContainerLow,
   },
   photoEmptyIcon: {
-    width: 52,
-    height: 52,
+    width: 48,
+    height: 48,
     borderRadius: Radius.full,
-    backgroundColor: DiaryColors.surfaceContainerLowest,
-    borderWidth: 1.5,
-    borderColor: DiaryColors.onSurface,
+    backgroundColor: DiaryColors.surfaceVariant,
+    borderWidth: 1,
+    borderColor: DiaryColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.xs,
   },
   photoEmptyTitle: {
-    ...Typography.titleMd,
+    ...Typography.headlineMd,
     color: DiaryColors.onSurface,
   },
   photoEmptyDesc: {
@@ -406,15 +443,31 @@ const styles = StyleSheet.create({
   titleInput: {
     backgroundColor: DiaryColors.surfaceContainerLowest,
     borderWidth: 2,
-    borderColor: DiaryColors.outlineVariant,
+    borderColor: DiaryColors.onSurface,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 11,
-    ...Typography.bodyMd,
+    paddingVertical: 10,
+    ...Typography.headlineMd,
     color: DiaryColors.onSurface,
   },
   submitButton: {
-    marginTop: Spacing.sm,
+    marginTop: Spacing.xs,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    backgroundColor: DiaryColors.errorContainer,
+    borderWidth: 1.5,
+    borderColor: DiaryColors.error,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+  },
+  errorBannerText: {
+    flex: 1,
+    ...Typography.labelSm,
+    color: DiaryColors.onErrorContainer,
   },
   pressed: {
     opacity: 0.85,
@@ -425,7 +478,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: DiaryColors.surface,
+    backgroundColor: DiaryColors.surfaceContainerLowest,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     borderTopWidth: 2,
@@ -439,6 +492,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingBottom: Spacing.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: DiaryColors.outlineVariant,
   },
   modalTitle: {
     ...Typography.headlineMd,

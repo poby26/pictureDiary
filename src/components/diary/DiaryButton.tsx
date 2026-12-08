@@ -1,3 +1,10 @@
+/**
+ * @file DiaryButton.tsx
+ * @description
+ * Stitch Design System의 네오 레트로 스타일(선명한 2px `#191C1E` 테두리 + 눌림 오프셋)을
+ * 적용한 공통 액션 버튼 컴포넌트입니다.
+ */
+
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
@@ -10,12 +17,14 @@ import {
 
 import { DiaryColors, Radius, Spacing, Typography } from '@/constants/theme';
 
+/** 버튼 시각적 스타일 변형: primary(하늘색) | secondary(흰색) | danger(연분홍 에러) */
 type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 interface DiaryButtonProps {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  /** 라벨 좌측에 표시할 Ionicons 아이콘 이름 */
   iconName?: keyof typeof Ionicons.glyphMap;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;

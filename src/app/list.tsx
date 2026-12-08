@@ -1,3 +1,10 @@
+/**
+ * @file list.tsx
+ * @description
+ * 작성된 모든 그림일기를 최신순·월별로 묶어 보여주는 '일기 목록' 화면입니다 (`04_diary_list.html`).
+ * 상단에 총 일기 편수를 표시하며, 작성된 일기가 없을 때는 빈 상태 안내와 작성 유도 버튼을 노출합니다.
+ */
+
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -41,6 +48,7 @@ export default function DiaryListScreen() {
     [entriesMap]
   );
 
+  /** 일기를 최신순으로 정렬한 뒤 "YYYY-MM" 키 기준으로 월별 섹션 그룹 생성 */
   const monthGroups = useMemo<MonthGroup[]>(() => {
     const map = new Map<string, DiaryEntry[]>();
     for (const entry of allEntries) {

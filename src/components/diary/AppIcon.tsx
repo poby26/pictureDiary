@@ -1,3 +1,10 @@
+/**
+ * @file AppIcon.tsx
+ * @description
+ * 오늘사진일기 브랜드의 폴라로이드 + 연필 SVG 앱 아이콘 컴포넌트입니다.
+ * Stitch Design System의 `app-icon-bar`(40×40) 및 `app-icon-large`(96×96) 규격을 그대로 구현합니다.
+ */
+
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
@@ -5,6 +12,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { DiaryColors, Radius } from '@/constants/theme';
 
 interface AppIconProps {
+  /** 아이콘 크기 변형: 'bar'(상단 헤더용 40×40) | 'large'(로딩 화면용 96×96) */
   variant?: 'bar' | 'large';
 }
 

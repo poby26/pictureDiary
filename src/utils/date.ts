@@ -1,20 +1,30 @@
 /**
- * 날짜 포맷팅 및 월간 달력 셀 생성 유틸리티
+ * @file date.ts
+ * @description
+ * 일기 고유 키("YYYY-MM-DD") 생성, 한국어 날짜 문자열 포맷팅,
+ * 홈 화면 월간 달력(7열 그리드) 셀 배열 생성을 담당하는 날짜 유틸리티입니다.
  */
 
 const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
+/** 월간 달력의 개별 날짜 칸 데이터 */
 export interface CalendarCell {
-  dateKey: string; // "YYYY-MM-DD"
+  /** 일기 조회/라우팅 키로 사용하는 "YYYY-MM-DD" 문자열 */
+  dateKey: string;
+  /** 1~31 일자 숫자 */
   day: number;
   inCurrentMonth: boolean;
 }
 
+/** 1자리 숫자를 2자리 0-패딩 문자열로 변환 */
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** 로컬 타임존 기준 "YYYY-MM-DD" 반환 */
+/**
+ * 로컬 타임존 기준으로 "YYYY-MM-DD" 키를 반환합니다.
+ * UTC 변환(`toISOString`) 시 한국 시간 자정 전후로 날짜가 하루 밀리는 문제를 방지하기 위해 로컬 Getter를 사용합니다.
+ */
 export function toDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = pad2(date.getMonth() + 1);
@@ -59,8 +69,9 @@ export function formatMonthKeyLabel(monthKey: string): string {
 }
 
 /**
- * 해당 연/월의 달력 그리드(일~토 7열) 생성
- * 앞뒤 빈 칸은 null로 반환하여 달력 레이아웃 정렬 유지
+ * 해당 연/월의 달력 그리드(일~토 7열)를 생성합니다.
+ * 1일 이전의 앞쪽 빈 칸과 마지막 날 이후의 뒤쪽 빈 칸은 `null`로 채워
+ * 7열 Flex Wrap 레이아웃이 항상 정사각형 행 단위로 정렬되도록 보장합니다.
  */
 export function buildMonthCalendar(
   year: number,

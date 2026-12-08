@@ -1,3 +1,11 @@
+/**
+ * @file diary/[id].tsx
+ * @description
+ * 선택한 날짜(`id`: "YYYY-MM-DD")의 그림일기를 상세 조회하는 '일기 보기' 화면입니다 (`05_view_diary.html`).
+ * - 날짜 및 날씨 메타 정보, 첨부 사진, 일기 제목, 읽기 전용 200자 원고지 + 대형 `참! 잘했어요` 도장 표시
+ * - 하단 `고쳐 쓰기`(`/write?date=...` 이동) 및 `지우기`(삭제 확인 모달 → 스토어·로컬 사진 삭제) 제공
+ */
+
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -53,6 +61,7 @@ export default function ViewDiaryScreen() {
   const weatherOpt = WEATHER_OPTIONS.find((w) => w.type === entry.weather);
   const weatherLabel = getWeatherLabel(entry.weather, entry.weatherCustom);
 
+  /** 삭제 확인 모달에서 '지우기' 확정 시 일기와 연결된 로컬 이미지까지 함께 삭제 후 홈으로 이동 */
   const handleConfirmDelete = async () => {
     try {
       setIsDeleting(true);

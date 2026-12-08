@@ -1,8 +1,15 @@
 /**
- * 오늘사진일기 — 그림일기 디자인 시스템 토큰
- * Google Stitch Design System 기준
+ * @file theme.ts
+ * @description
+ * 오늘사진일기 앱 전체에서 공유하는 디자인 시스템 토큰 정의 파일입니다.
+ * Google Stitch Design System(파스텔 크레파스 팔레트 + 네오 레트로 1~2px 테두리 + Jua/Noto Sans KR/JetBrains Mono)을
+ * React Native 스타일 객체에서 바로 사용할 수 있도록 상수로 제공합니다.
  */
 
+/**
+ * 앱 전역 컬러 팔레트
+ * - 흐릿한 그림자(elevation/shadow) 대신 테두리와 표면 색조 대비로 계층을 구분합니다.
+ */
 export const DiaryColors = {
   // 메인 & 서브 크레파스 컬러
   primary: '#8AD0F1',
@@ -49,6 +56,10 @@ export const DiaryColors = {
   inverseOnSurface: '#EFF1F3',
 } as const;
 
+/**
+ * @expo-google-fonts 패키지로 로드하는 폰트 패밀리 키
+ * `_layout.tsx`의 `useFonts`에 등록된 키 이름과 정확히 일치해야 합니다.
+ */
 export const FontFamily = {
   jua: 'Jua_400Regular',
   notoRegular: 'NotoSansKR_400Regular',
@@ -57,6 +68,12 @@ export const FontFamily = {
   monoMedium: 'JetBrainsMono_500Medium',
 } as const;
 
+/**
+ * 타이포그래피 프리셋
+ * - 제목/날짜/헤더: Jua (손글씨 감성)
+ * - 본문/원고지/라벨: Noto Sans KR (가독성)
+ * - 날짜 숫자/글자 수 카운터: JetBrains Mono (고정폭 정렬)
+ */
 export const Typography = {
   displayLg: {
     fontFamily: FontFamily.jua,
@@ -120,6 +137,7 @@ export const Typography = {
   },
 } as const;
 
+/** 4px 배수 기반 여백/간격 토큰 */
 export const Spacing = {
   xs: 4,
   sm: 8,
@@ -138,6 +156,7 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/** 컴포넌트별 모서리 둥글기 토큰 */
 export const Radius = {
   sm: 4,
   default: 8,

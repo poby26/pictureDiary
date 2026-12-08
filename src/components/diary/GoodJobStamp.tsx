@@ -1,3 +1,11 @@
+/**
+ * @file GoodJobStamp.tsx
+ * @description
+ * 일기 작성 완료를 기념하는 "참! 잘했어요" 붉은 원형 도장 SVG 컴포넌트입니다.
+ * - `compact`(34×34): 홈 월간 달력의 작성 완료 날짜 셀에 표시
+ * - `large`(96×96): 일기 보기 화면의 200자 원고지 우하단에 오버레이 표시
+ */
+
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, {
@@ -13,6 +21,7 @@ import Svg, {
 import { DiaryColors, FontFamily } from '@/constants/theme';
 
 interface GoodJobStampProps {
+  /** 도장 크기 변형 ('large': 일기 보기용 96×96, 'compact': 달력 셀용 34×34) */
   variant?: 'large' | 'compact';
 }
 
@@ -22,6 +31,7 @@ interface GoodJobStampProps {
 export function GoodJobStamp({ variant = 'large' }: GoodJobStampProps) {
   const isCompact = variant === 'compact';
   const size = isCompact ? 34 : 96;
+  // compact/large가 같은 화면에 공존할 때 SVG Defs ID 충돌을 피하기 위해 variant별 고유 ID 사용
   const arcId = isCompact ? 'stamp-arc-sm' : 'stamp-arc-lg';
 
   return (
