@@ -1,0 +1,572 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppIcon } from '@/components/diary/AppIcon';
+import { GoodJobStamp } from '@/components/diary/GoodJobStamp';
+import { DiaryColors, Radius, Spacing, Typography } from '@/constants/theme';
+import { useDiaryStore } from '@/store/useDiaryStore';
+import {
+  buildMonthCalendar,
+  formatDotDate,
+  formatYearMonthLabel,
+  toDateKey,
+  toMonthKey,
+} from '@/utils/date';
+
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+export default function HomeCalendarScreen() {
+  const entries = useDiaryStore((state) => state.entries);
+
+  const now = new Date();
+  const todayKey = toDateKey(now);
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
+
+  const todayEntry = entries[todayKey];
+  const monthKey = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
+
+  const monthCount = useMemo(
+    () =>
+      Object.values(entries).filter(
+        (entry) => toMonthKey(entry.date) === monthKey
+      ).length,
+    [entries, monthKey]
+  );
+
+  const calendarCells = useMemo(
+    () => buildMonthCalendar(viewYear, viewMonth),
+    [viewYear, viewMonth]
+  );
+
+  const handlePrevMonth = () => {
+    if (viewMonth === 1) {
+      setViewYear((y) => y - 1);
+      setViewMonth(12);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 12) {
+      setViewYear((y) => y + 1);
+      setViewMonth(1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const handlePrimaryAction = () => {
+    if (todayEntry) {
+      router.push(`/diary/${todayKey}`);
+    } else {
+      router.push('/write');
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 상단 앱 바 */}
+        <View style={styles.topBar}>
+          <View style={styles.brandGroup}>
+            <AppIcon variant="bar" />
+            <Text style={styles.brandTitle}>오늘사진일기</Text>
+          </View>
+
+          <Pressable
+            onPress={() => router.push('/list')}
+            accessibilityRole="button"
+            accessibilityLabel="일기 목록 보기"
+            style={({ pressed }) => [
+              styles.listButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name="list"
+              size={18}
+              color={DiaryColors.onSurface}
+            />
+            <Text style={styles.listButtonText}>목록</Text>
+          </Pressable>
+        </View>
+
+        {/* 상단 주요 CTA 카드 */}
+        <Pressable
+          onPress={handlePrimaryAction}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.ctaCard,
+            todayEntry && styles.ctaCardCompleted,
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={styles.ctaLeft}>
+            <View style={styles.ctaIconBadge}>
+              <Ionicons
+                name={todayEntry ? 'book-outline' : 'create-outline'}
+                size={22}
+                color={DiaryColors.onSurface}
+              />
+            </View>
+            <View style={styles.ctaTextGroup}>
+              <Text style={styles.ctaTitle}>
+                {todayEntry ? '오늘 일기 보기' : '일기 쓰기'}
+              </Text>
+              <Text style={styles.ctaSubtitle}>
+                {todayEntry
+                  ? todayEntry.title
+                  : '오늘의 사진과 하루의 기록'}
+              </Text>
+            </View>
+          </View>
+          <Ionicons
+            name="arrow-forward"
+            size={20}
+            color={DiaryColors.onSurface}
+          />
+        </Pressable>
+
+        {/* 오늘 상태 카드 */}
+        <View style={styles.statusCard}>
+          <View style={styles.statusHeader}>
+            <Text style={styles.statusDate}>{formatDotDate(todayKey)}</Text>
+            <View
+              style={[
+                styles.statusBadge,
+                todayEntry ? styles.statusBadgeDone : styles.statusBadgeEmpty,
+              ]}
+            >
+              <Text style={styles.statusBadgeText}>
+                {todayEntry ? '오늘 작성 완료' : '하루 1편 작성 가능'}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.statusTitle}>
+            {todayEntry
+              ? '오늘의 그림일기를 이미 작성했어요'
+              : '오늘의 사진일기가 비어 있어요'}
+          </Text>
+          <Text style={styles.statusDesc}>
+            {todayEntry
+              ? '달력의 도장이나 위 카드를 눌러 오늘 기록을 다시 볼 수 있어요.'
+              : '사진 한 장과 오늘 하루를 기록해 보세요.'}
+          </Text>
+        </View>
+
+        {/* 월간 달력 카드 */}
+        <View style={styles.calendarCard}>
+          <View style={styles.calendarHeader}>
+            <Pressable
+              onPress={handlePrevMonth}
+              accessibilityRole="button"
+              accessibilityLabel="이전 달"
+              style={({ pressed }) => [
+                styles.monthNavBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name="chevron-back"
+                size={18}
+                color={DiaryColors.onSurface}
+              />
+            </Pressable>
+
+            <View style={styles.monthTitleGroup}>
+              <Text style={styles.monthTitle}>
+                {formatYearMonthLabel(viewYear, viewMonth)}
+              </Text>
+              <View style={styles.monthCountBadge}>
+                <Text style={styles.monthCountText}>{monthCount}편</Text>
+              </View>
+            </View>
+
+            <Pressable
+              onPress={handleNextMonth}
+              accessibilityRole="button"
+              accessibilityLabel="다음 달"
+              style={({ pressed }) => [
+                styles.monthNavBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={DiaryColors.onSurface}
+              />
+            </Pressable>
+          </View>
+
+          {/* 요일 헤더 */}
+          <View style={styles.weekdayRow}>
+            {WEEKDAY_LABELS.map((label, idx) => (
+              <View key={label} style={styles.weekdayCell}>
+                <Text
+                  style={[
+                    styles.weekdayText,
+                    idx === 0 && styles.sundayText,
+                    idx === 6 && styles.saturdayText,
+                  ]}
+                >
+                  {label}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {/* 날짜 그리드 */}
+          <View style={styles.daysGrid}>
+            {calendarCells.map((cell, index) => {
+              if (!cell) {
+                return <View key={`empty-${index}`} style={styles.dayCell} />;
+              }
+
+              const entry = entries[cell.dateKey];
+              const isToday = cell.dateKey === todayKey;
+
+              const handlePressDay = () => {
+                if (entry) {
+                  router.push(`/diary/${cell.dateKey}`);
+                } else if (isToday) {
+                  router.push('/write');
+                }
+              };
+
+              return (
+                <Pressable
+                  key={cell.dateKey}
+                  onPress={handlePressDay}
+                  disabled={!entry && !isToday}
+                  style={({ pressed }) => [
+                    styles.dayCell,
+                    entry && styles.dayCellWritten,
+                    !entry && isToday && styles.dayCellToday,
+                    pressed && (entry || isToday) && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.dayNumber,
+                      index % 7 === 0 && styles.sundayText,
+                      index % 7 === 6 && styles.saturdayText,
+                    ]}
+                  >
+                    {cell.day}
+                  </Text>
+
+                  {entry ? (
+                    <View style={styles.stampCenter}>
+                      <GoodJobStamp variant="compact" />
+                    </View>
+                  ) : isToday ? (
+                    <View style={styles.todayPill}>
+                      <Text style={styles.todayPillText}>오늘</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* 달력 범례 */}
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, styles.legendDotWritten]} />
+              <Text style={styles.legendText}>작성 완료</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, styles.legendDotToday]} />
+              <Text style={styles.legendText}>오늘</Text>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: DiaryColors.surface,
+  },
+  scrollContent: {
+    paddingHorizontal: Spacing.pageMargin,
+    paddingBottom: Spacing.xl,
+    gap: Spacing.md,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Spacing.sm,
+  },
+  brandGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  brandTitle: {
+    ...Typography.headlineLg,
+    color: DiaryColors.onSurface,
+  },
+  listButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderColor: DiaryColors.onSurface,
+    backgroundColor: DiaryColors.surfaceContainerLowest,
+  },
+  listButtonText: {
+    ...Typography.labelLg,
+    color: DiaryColors.onSurface,
+  },
+  ctaCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: DiaryColors.primary,
+    borderWidth: 2,
+    borderColor: DiaryColors.onSurface,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+  },
+  ctaCardCompleted: {
+    backgroundColor: DiaryColors.primaryContainer,
+  },
+  ctaLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    flex: 1,
+    paddingRight: Spacing.sm,
+  },
+  ctaIconBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: Radius.default,
+    borderWidth: 1.5,
+    borderColor: DiaryColors.onSurface,
+    backgroundColor: DiaryColors.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaTextGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  ctaTitle: {
+    ...Typography.headlineMd,
+    color: DiaryColors.onSurface,
+  },
+  ctaSubtitle: {
+    ...Typography.bodyMd,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  statusCard: {
+    backgroundColor: DiaryColors.surfaceContainerLowest,
+    borderWidth: 2,
+    borderColor: DiaryColors.onSurface,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: Spacing.xs,
+  },
+  statusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  statusDate: {
+    ...Typography.monoSm,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  statusBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: DiaryColors.onSurface,
+  },
+  statusBadgeEmpty: {
+    backgroundColor: DiaryColors.surfaceContainerLow,
+  },
+  statusBadgeDone: {
+    backgroundColor: DiaryColors.secondaryContainer,
+  },
+  statusBadgeText: {
+    ...Typography.labelSm,
+    color: DiaryColors.onSurface,
+  },
+  statusTitle: {
+    ...Typography.titleMd,
+    color: DiaryColors.onSurface,
+    marginTop: 2,
+  },
+  statusDesc: {
+    ...Typography.bodyMd,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  calendarCard: {
+    backgroundColor: DiaryColors.surfaceContainerLowest,
+    borderWidth: 2,
+    borderColor: DiaryColors.onSurface,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  monthNavBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.default,
+    borderWidth: 1.5,
+    borderColor: DiaryColors.outlineVariant,
+    backgroundColor: DiaryColors.surfaceContainerLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monthTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  monthTitle: {
+    ...Typography.headlineMd,
+    color: DiaryColors.onSurface,
+  },
+  monthCountBadge: {
+    backgroundColor: DiaryColors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: DiaryColors.primaryContainer,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+  },
+  monthCountText: {
+    ...Typography.monoSm,
+    color: DiaryColors.onPrimaryContainer,
+  },
+  weekdayRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: DiaryColors.outlineVariant,
+    paddingBottom: Spacing.xs,
+  },
+  weekdayCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  weekdayText: {
+    ...Typography.labelSm,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  sundayText: {
+    color: DiaryColors.error,
+  },
+  saturdayText: {
+    color: DiaryColors.tertiary,
+  },
+  daysGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  dayCell: {
+    width: '14.2857%',
+    height: 52,
+    padding: 3,
+    borderRadius: Radius.sm,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  dayCellWritten: {
+    backgroundColor: DiaryColors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: DiaryColors.tertiary,
+  },
+  dayCellToday: {
+    backgroundColor: DiaryColors.secondaryContainer,
+    borderWidth: 1.5,
+    borderColor: DiaryColors.onSurface,
+  },
+  dayNumber: {
+    ...Typography.monoSm,
+    fontSize: 11,
+    color: DiaryColors.onSurface,
+  },
+  stampCenter: {
+    alignSelf: 'center',
+    marginTop: -6,
+  },
+  todayPill: {
+    alignSelf: 'center',
+    backgroundColor: DiaryColors.crayonGreen,
+    borderRadius: Radius.full,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  todayPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: DiaryColors.onSecondaryContainer,
+  },
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: Spacing.md,
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: DiaryColors.surfaceDim,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  legendDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 3,
+    borderWidth: 1,
+  },
+  legendDotWritten: {
+    backgroundColor: DiaryColors.surfaceContainer,
+    borderColor: DiaryColors.tertiary,
+  },
+  legendDotToday: {
+    backgroundColor: DiaryColors.secondaryContainer,
+    borderColor: DiaryColors.onSurface,
+  },
+  legendText: {
+    ...Typography.labelSm,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+});
