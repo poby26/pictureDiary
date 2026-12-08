@@ -64,7 +64,7 @@
 
 본 프로젝트는 기획부터 컴포넌트 설계, 화면 구현까지 **Google Stitch**와 **MCP(Model Context Protocol)** 연동을 기반으로 구축되었습니다.
 
-- **Stitch 프로젝트**: `오늘사진 그림일기 앱` (`projects/7680941773676222727`)
+- **Stitch 프로젝트**: `오늘사진일기 앱` (`projects/7680941773676222727`)
 - **디자인 시스템**: `오늘사진일기 - Design System` (`assets/canvas_node_node_9576104120217159539`)
   - **디자인 스타일**: *Neo-Retro Grid + Compact Pocket Diary* (라이트 모드 고정, 흐릿한 그림자 대신 선명한 1~2px 테두리와 표면 색조 대비 사용)
   - **핵심 컬러**: 바탕 `#F4ECD8` (스케치북 아이보리), 카드 `#FFFFFF`, 입력 영역 `#F4FAFF`, 메인 `#8AD0F1` (크레파스 하늘색) / `#FFB1C7` (크레파스 분홍색), 도장/에러 `#BA1A1A`, 테두리 `#191C1E`
@@ -117,7 +117,7 @@
 
 ### ✅ [사전 환경 설정] Expo SDK 58 초기화 · Git & Stitch MCP 연결 확인 완료
 - Expo SDK 58 (TypeScript 템플릿)으로 `d:\workspace\pictureDiary` 프로젝트를 초기화하고 `package.json`/`app.json` 메타데이터를 정리했습니다.
-- Git 원격 저장소(`origin`: `https://github.com/poby26/pictureDiary.git`) 및 Google Stitch MCP(`오늘사진 그림일기 앱`) 연결 상태를 검증했습니다.
+- Git 원격 저장소(`origin`: `https://github.com/poby26/pictureDiary.git`) 및 Google Stitch MCP(`오늘사진일기 앱`) 연결 상태를 검증했습니다.
 
 ### ✅ [Phase 1] Stitch 5개 화면 HTML 추출 및 기획 명세화 완료
 - `docs/stitch/`에 5개 화면 원본 HTML(`01_loading.html` ~ `05_view_diary.html`)을 저장했습니다.
