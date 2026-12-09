@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { INITIAL_MOCK_ENTRIES, MOCK_SEED_VERSION } from '@/mocks/diaryMocks';
 import {
   DiaryEntry,
   DiaryInput,
@@ -25,7 +26,13 @@ interface DiaryState {
   entries: Record<string, DiaryEntry>;
   /** AsyncStorage에서 초기 데이터 복원이 완료되었는지 여부 (`_layout.tsx` 로딩 화면 제어에 사용) */
   hasHydrated: boolean;
+  /** 기능 테스트용 초기 목업 데이터가 1회 이상 주입되었는지 여부 */
+  hasSeededMocks: boolean;
+  /** 주입된 목업 데이터 버전 (이전 SVG 목업을 실사 사진으로 자동 업그레이드할 때 사용) */
+  mockSeedVersion: number;
   setHasHydrated: (value: boolean) => void;
+  /** 최초 실행(저장소 비어 있음) 시 목업 데이터 5건을 1회 자동 주입 */
+  seedInitialMocksIfNeeded: () => void;
   /** 일기 저장 또는 덮어쓰기 (날짜 ID 기준 하루 1편) */
   saveEntry: (input: DiaryInput) => Promise<DiaryEntry>;
   /** 기존 일기 삭제 (연결된 로컬 이미지 파일 함께 정리) */
@@ -43,8 +50,59 @@ export const useDiaryStore = create<DiaryState>()(
     (set, get) => ({
       entries: {},
       hasHydrated: false,
+      hasSeededMocks: false,
+      mockSeedVersion: 0,
 
       setHasHydrated: (value) => set({ hasHydrated: value }),
+
+      seedInitialMocksIfNeeded: () => {
+        const { hasSeededMocks, mockSeedVersion, entries } = get();
+
+        // 최초 실행(저장소 비어 있음): 초기 목업 5건 전체 주입
+        if (!hasSeededMocks && Object.keys(entries).length === 0) {
+          set({
+            entries: { ...INITIAL_MOCK_ENTRIES },
+            hasSeededMocks: true,
+            mockSeedVersion: MOCK_SEED_VERSION,
+          });
+          return;
+        }
+
+        // 이전 버전 목업이 남아 있는 경우 최신 사진 URI 및 200자 샘플 본문으로 자동 갱신
+        if (mockSeedVersion < MOCK_SEED_VERSION) {
+          let updated = false;
+          const nextEntries = { ...entries };
+
+          for (const [dateKey, mockEntry] of Object.entries(INITIAL_MOCK_ENTRIES)) {
+            const existing = nextEntries[dateKey];
+            if (!existing) {
+              continue;
+            }
+
+            const needsPhotoUpdate =
+              existing.imageUri.startsWith('data:image/svg+xml');
+            const needsContentUpdate =
+              mockSeedVersion < 3 &&
+              existing.createdAt === existing.updatedAt &&
+              existing.content !== mockEntry.content;
+
+            if (needsPhotoUpdate || needsContentUpdate) {
+              nextEntries[dateKey] = {
+                ...existing,
+                imageUri: needsPhotoUpdate ? mockEntry.imageUri : existing.imageUri,
+                content: needsContentUpdate ? mockEntry.content : existing.content,
+              };
+              updated = true;
+            }
+          }
+
+          set({
+            entries: updated ? nextEntries : entries,
+            hasSeededMocks: true,
+            mockSeedVersion: MOCK_SEED_VERSION,
+          });
+        }
+      },
 
       saveEntry: async (input) => {
         const existing = get().entries[input.date];
@@ -114,9 +172,14 @@ export const useDiaryStore = create<DiaryState>()(
     {
       name: 'picture-diary-storage-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      // `hasHydrated` 같은 런타임 제어 플래그는 제외하고 `entries`만 디스크에 직렬화
-      partialize: (state) => ({ entries: state.entries }),
+      // `hasHydrated` 같은 런타임 제어 플래그는 제외하고 영구 상태만 디스크에 직렬화
+      partialize: (state) => ({
+        entries: state.entries,
+        hasSeededMocks: state.hasSeededMocks,
+        mockSeedVersion: state.mockSeedVersion,
+      }),
       onRehydrateStorage: () => (state) => {
+        state?.seedInitialMocksIfNeeded();
         state?.setHasHydrated(true);
       },
     }

@@ -1,6 +1,6 @@
 # 📋 [오늘사진일기] 프로젝트 인수인계 및 진행 내역 지침서 (HANDOVER.md)
 
-> **문서 버전**: v1.1.0  
+> **문서 버전**: v1.2.0  
 > **최종 갱신일**: 2026년 12월 9일  
 > **프로젝트 경로**: `<workspace>/pictureDiary` (예: `d:\workspace\pictureDiary`, `c:\dev\workspace\pictureDiary` 등 PC별 클론 경로)  
 > **Git 원격 저장소**: `https://github.com/poby26/pictureDiary.git` (기본 브랜치: `main`, 로그인 계정: `poby26`)  
@@ -28,6 +28,7 @@
   ├── metro.config.js                      # Metro 설정 (웹 환경 zustand CJS 해석)
   ├── package.json                         # 의존성 및 실행 스크립트 (main: expo-router/entry)
   ├── assets/images/                       # 공식 앱 아이콘(pictureDiary_Icon.jpg 기반 PNG 5종)
+  │   └── mocks/                           # 기능 테스트용 초기 목업 실사 사진 5종 (mock_*.jpg)
   ├── docs/
   │   ├── HANDOVER.md                      # [본 문서] 프로젝트 인수인계 및 진행 내역 지침서
   │   ├── SPEC.md                          # 기획 및 5개 화면 상세 명세서
@@ -50,6 +51,8 @@
       │       └── ManuscriptGrid.tsx       # 200자 원고지 그리드 (작성 시 입력창 분리·동기화 / 보기 시 도장 오버레이)
       ├── constants/
       │   └── theme.ts                     # Stitch 디자인 시스템 토큰 (컬러, 폰트, 간격, 라운드)
+      ├── mocks/
+      │   └── diaryMocks.ts                # 기능 테스트용 초기 그림일기 목업 5건 및 에셋 URI 변환
       ├── store/
       │   └── useDiaryStore.ts             # Zustand + AsyncStorage 영속화 스토어
       ├── types/
@@ -159,16 +162,27 @@
 - [`assets/images/pictureDiary_Icon.jpg`](assets/images/pictureDiary_Icon.jpg)를 원본으로 `icon.png`, `splash-icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `favicon.png` 5종 PNG 에셋을 생성해 [`app.json`](app.json)에 반영했습니다.
 - [`AppIcon.tsx`](src/components/diary/AppIcon.tsx)가 기존 SVG 대신 공식 이미지(`pictureDiary_Icon.jpg`)를 `expo-image`로 렌더링하도록 교체했습니다. (`npx expo lint`, `npx tsc --noEmit` 0 오류 통과)
 
+### ✅ [후속 개선 6] 초기 테스트 목업 데이터 5건 구축 및 홈·일기 보기 UI/UX 개선 완료
+- **목업 데이터 및 실사 사진 5종 구축**:
+  - [`assets/images/mocks/`](assets/images/mocks)에 일기 주제별 실사 사진 5종(`mock_snow.jpg`, `mock_bungeoppang.jpg`, `mock_rain.jpg`, `mock_park.jpg`, `mock_maple.jpg`)을 생성하고 [`src/mocks/diaryMocks.ts`](src/mocks/diaryMocks.ts)에서 `expo-asset`으로 URI 연결했습니다.
+  - 12월(4편)·11월(1편) 및 날씨 5종(`sunny`, `cloudy`, `rain`, `snow`, `other`)을 모두 포함했으며, `2026-12-08`·`2026-12-01` 2건은 200자 원고지 꽉 채움 테스트용으로 정확히 200자 본문으로 작성했습니다.
+  - [`useDiaryStore.ts`](src/store/useDiaryStore.ts)에 `hasSeededMocks` / `mockSeedVersion = 3` 기반 1회 자동 시드 및 자동 갱신 로직을 연동했습니다.
+- **홈 · 일기 보기 UI/UX 세부 개선**:
+  - [`GoodJobStamp.tsx`](src/components/diary/GoodJobStamp.tsx): 일기 보기 화면 대형 도장(`variant="large"`) 투명도를 `0.5`(50%)로 조정해 아래 원고지 글자가 비치도록 개선했습니다.
+  - [`diary/[id].tsx`](src/app/diary/%5Bid%5D.tsx): 날짜 표시를 [`write.tsx`](src/app/write.tsx)와 동일한 인라인 달력 아이콘 + `Jua` 날짜 + 하단 구분선 스타일로 통일하고, 우측 날씨 뱃지는 유지했습니다.
+  - [`index.tsx`](src/app/index.tsx): 오늘 작성한 일기가 있는 경우 상단 `일기 쓰기` CTA 카드를 숨기고, 오늘 상태 카드 하단에 일기 목록과 동일한 썸네일 사진·제목·날씨 뱃지 요약(탭 시 상세 보기 이동)을 표시하도록 변경했습니다.
+  - 전체 작업 후 `npx tsc --noEmit` 및 `npx expo lint` 0 오류 통과를 확인했습니다.
+
 ---
 
 ## 🚀 5. 앞으로 남은 작업 로드맵 (Upcoming Roadmap)
 
 사용자와 합의된 다음 우선순위 작업입니다. **에이전트는 작업 착수 전 반드시 사전 계획을 제시하고 승인을 받은 뒤 진행**해야 합니다.
 
-### 🎯 [1순위] 웹 및 모바일 실화면 UI/UX 점검
-- `npm run web` (390px 모바일 뷰) 및 모바일(Expo Go / 실기기)에서 5개 화면 전체 흐름(작성 → 보기 → 수정 → 목록 → 삭제) 점검
-- 홈 달력, 일기 목록, 일기 보기 화면과 Stitch 원본 HTML 간 세부 스타일 차이 보완
-- 웹 환경에서 `localStorage` 용량 제한 대비 이미지 리사이즈/압축 필요 여부 확인
+### 🎯 [1순위] 웹 및 모바일 실화면 UI/UX 점검 (진행 중)
+- [x] 홈 화면 오늘 상태 카드, 일기 보기 날짜 스타일·도장 투명도(50%) 보완 및 테스트용 실사 목업 5건 구축
+- [ ] `npm run web` (390px 모바일 뷰) 및 모바일(Expo Go / 실기기)에서 5개 화면 전체 흐름(작성 → 보기 → 수정 → 목록 → 삭제) 최종 점검
+- [ ] 웹 환경에서 `localStorage` 용량 제한 대비 이미지 리사이즈/압축 필요 여부 확인
 
 ### 🎯 [2순위] 공식 앱 아이콘 · 스플래시 이미지 및 EAS 빌드 준비
 - [x] `assets/images/` 내 공식 앱 아이콘(`icon.png`, `android-icon-*`), `splash-icon.png`, `favicon.png` 커스터마이징 및 [`app.json`](app.json) / [`AppIcon.tsx`](src/components/diary/AppIcon.tsx) 반영

@@ -41,7 +41,7 @@ export function GoodJobStamp({ variant = 'large' }: GoodJobStampProps) {
         {
           width: size,
           height: size,
-          opacity: isCompact ? 0.85 : 0.9,
+          opacity: isCompact ? 0.85 : 0.5,
         },
       ]}
       pointerEvents="none"

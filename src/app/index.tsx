@@ -8,6 +8,7 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
@@ -23,6 +24,7 @@ import { AppIcon } from '@/components/diary/AppIcon';
 import { GoodJobStamp } from '@/components/diary/GoodJobStamp';
 import { DiaryColors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useDiaryStore } from '@/store/useDiaryStore';
+import { WEATHER_OPTIONS, getWeatherLabel } from '@/types/diary';
 import {
   buildMonthCalendar,
   formatDotDate,
@@ -43,6 +45,12 @@ export default function HomeCalendarScreen() {
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
 
   const todayEntry = entries[todayKey];
+  const todayWeatherOpt = todayEntry
+    ? WEATHER_OPTIONS.find((w) => w.type === todayEntry.weather)
+    : undefined;
+  const todayWeatherLabel = todayEntry
+    ? getWeatherLabel(todayEntry.weather, todayEntry.weatherCustom)
+    : '';
   const monthKey = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
 
   /** 현재 보고 있는 달력 월에 작성된 총 일기 편수 */
@@ -116,41 +124,38 @@ export default function HomeCalendarScreen() {
           </Pressable>
         </View>
 
-        {/* 상단 주요 CTA 카드 */}
-        <Pressable
-          onPress={handlePrimaryAction}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.ctaCard,
-            todayEntry && styles.ctaCardCompleted,
-            pressed && styles.pressed,
-          ]}
-        >
-          <View style={styles.ctaLeft}>
-            <View style={styles.ctaIconBadge}>
-              <Ionicons
-                name={todayEntry ? 'book-outline' : 'create-outline'}
-                size={22}
-                color={DiaryColors.onSurface}
-              />
+        {/* 상단 주요 CTA 카드 (오늘 작성한 일기가 없을 때만 표시) */}
+        {!todayEntry ? (
+          <Pressable
+            onPress={handlePrimaryAction}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.ctaCard,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.ctaLeft}>
+              <View style={styles.ctaIconBadge}>
+                <Ionicons
+                  name="create-outline"
+                  size={22}
+                  color={DiaryColors.onSurface}
+                />
+              </View>
+              <View style={styles.ctaTextGroup}>
+                <Text style={styles.ctaTitle}>일기 쓰기</Text>
+                <Text style={styles.ctaSubtitle}>
+                  오늘의 사진과 하루의 기록
+                </Text>
+              </View>
             </View>
-            <View style={styles.ctaTextGroup}>
-              <Text style={styles.ctaTitle}>
-                {todayEntry ? '오늘 일기 보기' : '일기 쓰기'}
-              </Text>
-              <Text style={styles.ctaSubtitle}>
-                {todayEntry
-                  ? todayEntry.title
-                  : '오늘의 사진과 하루의 기록'}
-              </Text>
-            </View>
-          </View>
-          <Ionicons
-            name="arrow-forward"
-            size={20}
-            color={DiaryColors.onSurface}
-          />
-        </Pressable>
+            <Ionicons
+              name="arrow-forward"
+              size={20}
+              color={DiaryColors.onSurface}
+            />
+          </Pressable>
+        ) : null}
 
         {/* 오늘 상태 카드 */}
         <View style={styles.statusCard}>
@@ -167,16 +172,53 @@ export default function HomeCalendarScreen() {
               </Text>
             </View>
           </View>
-          <Text style={styles.statusTitle}>
-            {todayEntry
-              ? '오늘의 그림일기를 이미 작성했어요'
-              : '오늘의 사진일기가 비어 있어요'}
-          </Text>
-          <Text style={styles.statusDesc}>
-            {todayEntry
-              ? '달력의 도장이나 위 카드를 눌러 오늘 기록을 다시 볼 수 있어요.'
-              : '사진 한 장과 오늘 하루를 기록해 보세요.'}
-          </Text>
+
+          {todayEntry ? (
+            <Pressable
+              onPress={() => router.push(`/diary/${todayEntry.date}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`오늘 일기 보기: ${todayEntry.title}`}
+              style={({ pressed }) => [
+                styles.statusEntryRow,
+                pressed && styles.pressed,
+              ]}
+            >
+              {todayEntry.imageUri ? (
+                <Image
+                  source={{ uri: todayEntry.imageUri }}
+                  style={styles.statusEntryThumb}
+                  contentFit="cover"
+                />
+              ) : null}
+
+              <View style={styles.statusEntryBody}>
+                <Text style={styles.statusEntryTitle} numberOfLines={1}>
+                  {todayEntry.title}
+                </Text>
+              </View>
+
+              <View style={styles.weatherPill}>
+                <Ionicons
+                  name={
+                    (todayWeatherOpt?.iconName ??
+                      'sunny-outline') as keyof typeof Ionicons.glyphMap
+                  }
+                  size={14}
+                  color={DiaryColors.tertiary}
+                />
+                <Text style={styles.weatherPillText}>{todayWeatherLabel}</Text>
+              </View>
+            </Pressable>
+          ) : (
+            <>
+              <Text style={styles.statusTitle}>
+                오늘의 사진일기가 비어 있어요
+              </Text>
+              <Text style={styles.statusDesc}>
+                사진 한 장과 오늘 하루를 기록해 보세요.
+              </Text>
+            </>
+          )}
         </View>
 
         {/* 월간 달력 카드 */}
@@ -436,6 +478,45 @@ const styles = StyleSheet.create({
   },
   statusDesc: {
     ...Typography.bodyMd,
+    color: DiaryColors.onSurfaceVariant,
+  },
+  statusEntryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: DiaryColors.outlineVariant,
+  },
+  statusEntryThumb: {
+    width: 54,
+    height: 54,
+    borderRadius: Radius.default,
+    borderWidth: 1,
+    borderColor: DiaryColors.outlineVariant,
+  },
+  statusEntryBody: {
+    flex: 1,
+  },
+  statusEntryTitle: {
+    ...Typography.headlineMd,
+    fontSize: 18,
+    color: DiaryColors.onSurface,
+  },
+  weatherPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: DiaryColors.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: DiaryColors.outlineVariant,
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  weatherPillText: {
+    ...Typography.labelSm,
     color: DiaryColors.onSurfaceVariant,
   },
   calendarCard: {

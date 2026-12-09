@@ -100,15 +100,15 @@ export default function ViewDiaryScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 날짜 & 날씨 메타 카드 */}
+        {/* 날짜 & 날씨 메타 행 (일기 쓰기 화면과 날짜 스타일 통일) */}
         <View style={styles.metaBar}>
           <View style={styles.metaDateGroup}>
             <Ionicons
               name="calendar-outline"
-              size={16}
-              color={DiaryColors.onSurfaceVariant}
+              size={18}
+              color={DiaryColors.tertiary}
             />
-            <Text style={styles.metaDateText}>
+            <Text style={styles.metaDateText} numberOfLines={1}>
               {formatKoreanFullDate(entry.date)}
             </Text>
           </View>
@@ -231,21 +231,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.sm,
-    backgroundColor: DiaryColors.surfaceContainerLowest,
-    borderWidth: 1.5,
-    borderColor: DiaryColors.onSurface,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
+    paddingBottom: Spacing.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: DiaryColors.outlineVariant,
   },
   metaDateGroup: {
+    flex: 1,
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
   metaDateText: {
-    ...Typography.monoSm,
+    ...Typography.headlineMd,
     color: DiaryColors.onSurface,
+    flexShrink: 1,
   },
   weatherBadge: {
     flexDirection: 'row',
