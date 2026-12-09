@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 
 /**
- * This script is used to reset the project to a blank state.
- * It deletes or moves the /src and /scripts directories to /example based on user input and creates a new /src/app directory with an index.tsx and _layout.tsx file.
- * Demo images in /assets/images are deleted or moved along with them.
- * You can remove the `reset-project` script from package.json and safely delete this file after running it.
+ * 이 스크립트는 프로젝트를 초기 빈 상태로 되돌릴 때 사용합니다.
+ * 사용자 입력에 따라 /src 및 /scripts 디렉터리를 /example로 이동하거나 삭제하고,
+ * index.tsx와 _layout.tsx가 포함된 새 /src/app 디렉터리를 생성합니다.
+ * /assets/images 내 데모 이미지도 함께 삭제되거나 이동됩니다.
+ * 실행 후에는 package.json에서 `reset-project` 스크립트를 제거하고 이 파일을 삭제해도 됩니다.
  */
 
 const fs = require("fs");
@@ -16,7 +17,7 @@ const oldDirs = ["src", "scripts"];
 const exampleDir = "example";
 const newAppDir = "src/app";
 const exampleDirPath = path.join(root, exampleDir);
-// Demo images and folders used only by the files in /src
+// /src 하위 파일에서만 사용하는 데모 이미지 및 폴더 목록
 const exampleAssets = [
   "expo-badge.png",
   "expo-badge-white.png",
@@ -63,13 +64,13 @@ const rl = readline.createInterface({
 const moveDirectories = async (userInput) => {
   try {
     if (userInput === "y") {
-      // Create the app-example directory
+      // example 디렉터리 생성
       await fs.promises.mkdir(exampleDirPath, { recursive: true });
       await fs.promises.mkdir(path.join(exampleDirPath, "assets/images"), { recursive: true });
       console.log(`📁 /${exampleDir} directory created.`);
     }
 
-    // Move old directories to new app-example directory or delete them
+    // 기존 디렉터리를 example 디렉터리로 이동하거나 삭제
     for (const dir of oldDirs) {
       const oldDirPath = path.join(root, dir);
       if (fs.existsSync(oldDirPath)) {
@@ -86,7 +87,7 @@ const moveDirectories = async (userInput) => {
       }
     }
 
-    // Move demo assets to /example or delete them
+    // 데모 에셋을 /example로 이동하거나 삭제
     for (const asset of exampleAssets) {
       const assetPath = path.join(root, "assets/images", asset);
       if (fs.existsSync(assetPath)) {
@@ -103,17 +104,17 @@ const moveDirectories = async (userInput) => {
       }
     }
 
-    // Create new /src/app directory
+    // 새 /src/app 디렉터리 생성
     const newAppDirPath = path.join(root, newAppDir);
     await fs.promises.mkdir(newAppDirPath, { recursive: true });
     console.log("\n📁 New /src/app directory created.");
 
-    // Create index.tsx
+    // index.tsx 생성
     const indexPath = path.join(newAppDirPath, "index.tsx");
     await fs.promises.writeFile(indexPath, indexContent);
     console.log("📄 src/app/index.tsx created.");
 
-    // Create _layout.tsx
+    // _layout.tsx 생성
     const layoutPath = path.join(newAppDirPath, "_layout.tsx");
     await fs.promises.writeFile(layoutPath, layoutContent);
     console.log("📄 src/app/_layout.tsx created.");

@@ -41,9 +41,11 @@ export function GoodJobStamp({ variant = 'large' }: GoodJobStampProps) {
         {
           width: size,
           height: size,
+          // 일기 보기용 대형 도장은 아래 원고지 글자가 비치도록 50% 반투명 처리
           opacity: isCompact ? 0.85 : 0.5,
         },
       ]}
+      // 오버레이된 도장이 스크롤/터치 이벤트를 가로채지 않도록 통과 처리
       pointerEvents="none"
       accessibilityRole="image"
       accessibilityLabel="참! 잘했어요 도장"

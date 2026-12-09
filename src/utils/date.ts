@@ -77,10 +77,12 @@ export function buildMonthCalendar(
   year: number,
   month: number
 ): (CalendarCell | null)[] {
+  // 해당 월 1일의 요일(0: 일요일 ~ 6: 토요일)과 말일 일수(다음 달 0일 트릭) 계산
   const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
   const daysInMonth = new Date(year, month, 0).getDate();
 
   const cells: (CalendarCell | null)[] = [];
+  // 1일 시작 요일 앞쪽을 빈 칸(null)으로 패딩
   for (let i = 0; i < firstDayOfWeek; i++) {
     cells.push(null);
   }
@@ -93,6 +95,7 @@ export function buildMonthCalendar(
     });
   }
 
+  // 마지막 주가 7칸 미만이 되지 않도록 뒤쪽을 빈 칸(null)으로 채움
   const remainder = cells.length % 7;
   if (remainder !== 0) {
     for (let i = 0; i < 7 - remainder; i++) {

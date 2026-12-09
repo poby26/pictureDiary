@@ -1,6 +1,6 @@
 # 📋 [오늘사진일기] 프로젝트 인수인계 및 진행 내역 지침서 (HANDOVER.md)
 
-> **문서 버전**: v1.2.0  
+> **문서 버전**: v1.2.1  
 > **최종 갱신일**: 2026년 12월 9일  
 > **프로젝트 경로**: `<workspace>/pictureDiary` (예: `d:\workspace\pictureDiary`, `c:\dev\workspace\pictureDiary` 등 PC별 클론 경로)  
 > **Git 원격 저장소**: `https://github.com/poby26/pictureDiary.git` (기본 브랜치: `main`, 로그인 계정: `poby26`)  
@@ -172,6 +172,11 @@
   - [`diary/[id].tsx`](src/app/diary/%5Bid%5D.tsx): 날짜 표시를 [`write.tsx`](src/app/write.tsx)와 동일한 인라인 달력 아이콘 + `Jua` 날짜 + 하단 구분선 스타일로 통일하고, 우측 날씨 뱃지는 유지했습니다.
   - [`index.tsx`](src/app/index.tsx): 오늘 작성한 일기가 있는 경우 상단 `일기 쓰기` CTA 카드를 숨기고, 오늘 상태 카드 하단에 일기 목록과 동일한 썸네일 사진·제목·날씨 뱃지 요약(탭 시 상세 보기 이동)을 표시하도록 변경했습니다.
   - 전체 작업 후 `npx tsc --noEmit` 및 `npx expo lint` 0 오류 통과를 확인했습니다.
+
+### ✅ [후속 개선 7] 프로젝트 문서·스크립트 한국어화 및 소스 처리 주석 상세 보강 완료
+- [`AGENTS.md`](AGENTS.md) 안내 문서 전체 및 [`scripts/reset-project.js`](scripts/reset-project.js)의 영문 주석(상단 JSDoc 및 인라인 주석 8곳)을 한국어로 변경했습니다.
+- `src/` 하위 화면 5종(`index.tsx`, `write.tsx`, `list.tsx`, `diary/[id].tsx`, `_layout.tsx`), 공통 컴포넌트 6종(`AppIcon`, `DiaryButton`, `DiaryHeader`, `GoodJobStamp`, `ManuscriptGrid`, `WeatherChips`), 스토어(`useDiaryStore.ts`)·유틸(`date.ts`, `imageStorage.ts`) 전반에 상태·이벤트·조건 분기·저장 흐름을 설명하는 상세 한국어 주석을 보강했습니다.
+- `npx tsc --noEmit` 및 `npx expo lint` 0 오류 통과를 확인했습니다.
 
 ---
 

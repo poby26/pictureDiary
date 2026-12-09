@@ -41,6 +41,7 @@ export function DiaryButton({
   disabled = false,
   style,
 }: DiaryButtonProps) {
+  // 변형(variant)에 따라 배경색과 전경(아이콘·텍스트) 색상을 일관되게 매핑
   const bgColor =
     variant === 'primary'
       ? DiaryColors.primary
@@ -61,6 +62,7 @@ export function DiaryButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      // 비활성화 상태에서는 눌림 피드백(translateY)을 적용하지 않음
       style={({ pressed }) => [
         styles.base,
         { backgroundColor: bgColor },

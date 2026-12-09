@@ -50,6 +50,7 @@ export async function saveDiaryImage(
     return sourceUri;
   }
 
+  // 동일 날짜 수정 시에도 새 파일명으로 복사해 캐시 무효화 및 이전 파일 정리 안전성 확보
   const ext = getExtension(sourceUri);
   const fileName = `diary_${dateKey}_${Date.now()}.${ext}`;
   const destination = new File(imageDir, fileName);
@@ -69,6 +70,7 @@ export async function deleteDiaryImage(imageUri?: string): Promise<void> {
 
   try {
     const imageDir = getImageDirectory();
+    // 번들 에셋이나 외부 경로가 실수로 삭제되지 않도록 앱 내부 diary-images/ 하위 파일만 삭제 허용
     if (!imageUri.startsWith(imageDir.uri)) {
       return;
     }

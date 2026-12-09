@@ -35,6 +35,7 @@ export function DiaryHeader({
   leftSlot,
   rightSlot,
 }: DiaryHeaderProps) {
+  /** 뒤로가기 동작: 커스텀 핸들러 우선, 스택이 없으면 홈('/')으로 안전 이동 */
   const handleBack = () => {
     if (onBack) {
       onBack();
@@ -47,6 +48,7 @@ export function DiaryHeader({
     }
   };
 
+  // 중앙 정렬 모드: 좌우 동일한 너비의 슬롯(40px)을 배치해 타이틀이 정중앙에 오도록 유지
   if (centerTitle) {
     return (
       <View style={styles.centerContainer}>

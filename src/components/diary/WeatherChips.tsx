@@ -80,11 +80,13 @@ export function WeatherChips({
         })}
       </View>
 
+      {/* '기타' 날씨 선택 시에만 최대 10자 직접 입력 필드 및 카운터 노출 */}
       {selected === 'other' ? (
         <View style={styles.customBox}>
           <TextInput
             value={customValue}
             onChangeText={(text) =>
+              // 모바일 키보드 붙여넣기 등에서도 10자 제한을 강제하기 위해 slice 적용
               onChangeCustom(text.slice(0, MAX_WEATHER_CUSTOM_LENGTH))
             }
             placeholder="날씨를 직접 적어주세요 (예: 선선함)"

@@ -38,12 +38,14 @@ const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as cons
 export default function HomeCalendarScreen() {
   const entries = useDiaryStore((state) => state.entries);
 
+  // 시스템 현재 시각을 기준으로 오늘 날짜 키("YYYY-MM-DD")와 달력 초기 연·월을 계산
   const now = new Date();
   const todayKey = toDateKey(now);
-  // 달력에서 현재 조회 중인 연/월 상태
+  // 사용자가 달력 상단 화살표로 탐색 중인 연/월 상태
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
 
+  // 오늘 날짜 일기 존재 여부에 따라 CTA 카드 노출 및 오늘 상태 카드 UI를 분기
   const todayEntry = entries[todayKey];
   const todayWeatherOpt = todayEntry
     ? WEATHER_OPTIONS.find((w) => w.type === todayEntry.weather)
@@ -53,7 +55,7 @@ export default function HomeCalendarScreen() {
     : '';
   const monthKey = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
 
-  /** 현재 보고 있는 달력 월에 작성된 총 일기 편수 */
+  /** 현재 보고 있는 달력 월("YYYY-MM")에 작성된 총 일기 편수 집계 */
   const monthCount = useMemo(
     () =>
       Object.values(entries).filter(
@@ -62,11 +64,13 @@ export default function HomeCalendarScreen() {
     [entries, monthKey]
   );
 
+  /** 일요일(0)~토요일(6) 기준 7열 달력 셀 배열 생성 (앞쪽 빈 칸은 null) */
   const calendarCells = useMemo(
     () => buildMonthCalendar(viewYear, viewMonth),
     [viewYear, viewMonth]
   );
 
+  /** 달력을 이전 달로 이동 (1월인 경우 전년 12월로 롤오버) */
   const handlePrevMonth = () => {
     if (viewMonth === 1) {
       setViewYear((y) => y - 1);
@@ -76,6 +80,7 @@ export default function HomeCalendarScreen() {
     }
   };
 
+  /** 달력을 다음 달로 이동 (12월인 경우 다음 해 1월로 롤오버) */
   const handleNextMonth = () => {
     if (viewMonth === 12) {
       setViewYear((y) => y + 1);
@@ -85,6 +90,7 @@ export default function HomeCalendarScreen() {
     }
   };
 
+  /** 상단 CTA 카드 클릭 시 오늘 일기 작성 또는 기존 일기 보기 화면으로 이동 */
   const handlePrimaryAction = () => {
     if (todayEntry) {
       router.push(`/diary/${todayKey}`);
@@ -283,7 +289,7 @@ export default function HomeCalendarScreen() {
             ))}
           </View>
 
-          {/* 날짜 그리드 */}
+          {/* 날짜 그리드: 빈 칸(null) / 작성 완료(도장) / 오늘 날짜(강조 배지) 3가지 상태로 렌더링 */}
           <View style={styles.daysGrid}>
             {calendarCells.map((cell, index) => {
               if (!cell) {
@@ -293,6 +299,7 @@ export default function HomeCalendarScreen() {
               const entry = entries[cell.dateKey];
               const isToday = cell.dateKey === todayKey;
 
+              // 작성 완료 날짜는 상세 보기로, 미작성 오늘 날짜는 일기 작성 화면으로 이동
               const handlePressDay = () => {
                 if (entry) {
                   router.push(`/diary/${cell.dateKey}`);

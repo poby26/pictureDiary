@@ -79,6 +79,7 @@ export function ManuscriptGrid({
       ) : null}
 
       <View style={styles.paperOuter}>
+        {/* 20행 × 10열 원고지 격자 생성: 마지막 행/열은 외곽선 중복을 막기 위해 하단·우측 테두리 제거 */}
         <View style={styles.grid}>
           {Array.from({ length: ROWS }).map((_, rowIdx) => (
             <View
@@ -89,6 +90,7 @@ export function ManuscriptGrid({
               ]}
             >
               {Array.from({ length: COLS }).map((__, colIdx) => {
+                // 현재 칸에 대응하는 문자 추출 (줄바꿈 문자는 칸 내부에서 공백으로 렌더링)
                 const cellIndex = rowIdx * COLS + colIdx;
                 const char = chars[cellIndex] ?? '';
 
@@ -117,6 +119,7 @@ export function ManuscriptGrid({
         ) : null}
       </View>
 
+      {/* 보기 모드에서는 원고지 하단 우측에 최종 글자 수 카운터 표시 */}
       {!editable ? (
         <View style={styles.footer}>
           <View />

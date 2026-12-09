@@ -30,6 +30,7 @@ import { WEATHER_OPTIONS, getWeatherLabel } from '@/types/diary';
 import { formatKoreanFullDate } from '@/utils/date';
 
 export default function ViewDiaryScreen() {
+  // 동적 라우트 파라미터(`/diary/[id]`)에서 대상 날짜 키("YYYY-MM-DD") 추출
   const params = useLocalSearchParams<{ id?: string }>();
   const dateKey = typeof params.id === 'string' ? params.id : '';
 
@@ -38,9 +39,11 @@ export default function ViewDiaryScreen() {
   );
   const deleteEntry = useDiaryStore((state) => state.deleteEntry);
 
+  // 삭제 확인 모달 표시 여부 및 비동기 삭제 진행 상태
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // 잘못된 날짜 ID이거나 이미 삭제된 일기에 접근한 경우 예외 안내 화면 표시
   if (!entry) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -58,6 +61,7 @@ export default function ViewDiaryScreen() {
     );
   }
 
+  // 저장된 날씨 코드에 대응하는 아이콘 및 표시 라벨 계산 ('other'는 직접 입력값 우선)
   const weatherOpt = WEATHER_OPTIONS.find((w) => w.type === entry.weather);
   const weatherLabel = getWeatherLabel(entry.weather, entry.weatherCustom);
 
@@ -67,6 +71,7 @@ export default function ViewDiaryScreen() {
       setIsDeleting(true);
       await deleteEntry(entry.date);
       setDeleteModalVisible(false);
+      // 삭제된 상세 페이지가 히스토리에 남지 않도록 replace로 홈 화면 이동
       router.replace('/');
     } finally {
       setIsDeleting(false);

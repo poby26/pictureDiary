@@ -50,7 +50,7 @@ export default function WriteDiaryScreen() {
 
   const isEditMode = Boolean(existingEntry);
 
-  // 수정 모드인 경우 기존 저장된 값으로 폼 초기값 설정
+  // 수정 모드인 경우 기존 저장된 값으로 폼 초기값 설정 (신규 작성 시 기본 날씨는 'sunny')
   const [weather, setWeather] = useState<WeatherType>(
     existingEntry?.weather ?? 'sunny'
   );
@@ -61,11 +61,12 @@ export default function WriteDiaryScreen() {
   const [title, setTitle] = useState(existingEntry?.title ?? '');
   const [content, setContent] = useState(existingEntry?.content ?? '');
 
+  // 사진 선택 방식 모달, 저장 중 중복 제출 방지, 인라인 유효성 오류 메시지 상태
   const [photoModalVisible, setPhotoModalVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  /** 카메라 권한 확인 후 직접 촬영 실행 */
+  /** 카메라 권한 확인 후 직접 촬영 실행 (4:3 비율 편집 및 0.85 품질 압축 적용) */
   const handlePickFromCamera = async () => {
     setPhotoModalVisible(false);
     const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -84,13 +85,14 @@ export default function WriteDiaryScreen() {
       quality: 0.85,
     });
 
+    // 촬영이 취소되지 않고 유효한 URI가 반환된 경우 미리보기 갱신 및 오류 배너 해제
     if (!result.canceled && result.assets[0]?.uri) {
       setImageUri(result.assets[0].uri);
       setErrorMessage(null);
     }
   };
 
-  /** 사진 라이브러리 권한 확인 후 앨범에서 이미지 선택 */
+  /** 사진 라이브러리 권한 확인 후 앨범에서 이미지 선택 (4:3 비율 편집 적용) */
   const handlePickFromLibrary = async () => {
     setPhotoModalVisible(false);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -115,7 +117,10 @@ export default function WriteDiaryScreen() {
     }
   };
 
-  /** 필수 항목(사진, 제목, 본문, 기타 날씨) 검증 후 Zustand 스토어에 저장 및 상세 화면 이동 */
+  /**
+   * 필수 항목(사진 → 제목 → 본문 → 기타 날씨)을 순서대로 검증한 뒤
+   * Zustand 스토어에 영구 저장하고 해당 일기 보기 화면으로 교체 이동합니다.
+   */
   const handleSubmit = async () => {
     if (!imageUri) {
       const msg = '오늘의 그림 영역을 눌러 사진을 담아주세요.';
@@ -154,8 +159,10 @@ export default function WriteDiaryScreen() {
         title,
         content,
       });
+      // 뒤로 가기 시 작성 폼으로 되돌아가지 않도록 replace로 상세 화면 전환
       router.replace(`/diary/${targetDateKey}`);
     } catch {
+      // 웹 localStorage 용량 초과 또는 파일 복사 실패 시 사용자 안내
       const msg =
         '일기를 저장하는 중 문제가 발생했습니다. 사진 용량이 너무 큰 경우 다른 사진을 선택해 주세요.';
       setErrorMessage(msg);

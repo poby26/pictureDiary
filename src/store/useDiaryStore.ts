@@ -104,6 +104,12 @@ export const useDiaryStore = create<DiaryState>()(
         }
       },
 
+      /**
+       * 일기 신규 저장 또는 기존 날짜 일기 덮어쓰기:
+       * 1) 임시 캐시 이미지를 앱 내부 영구 디렉터리로 복사
+       * 2) 수정 시 기존 사진이 다른 파일로 교체되었으면 이전 이미지 파일 삭제
+       * 3) 본문(200자)·기타 날씨(10자) 길이 정규화 후 스토어 및 AsyncStorage 반영
+       */
       saveEntry: async (input) => {
         const existing = get().entries[input.date];
         const persistedImageUri = await saveDiaryImage(input.imageUri, input.date);
@@ -128,6 +134,7 @@ export const useDiaryStore = create<DiaryState>()(
           imageUri: persistedImageUri,
           title: input.title.trim(),
           content: sanitizedContent,
+          // 수정 시 최초 작성 시각(createdAt)은 유지하고 updatedAt만 갱신
           createdAt: existing?.createdAt ?? now,
           updatedAt: now,
         };
@@ -142,6 +149,7 @@ export const useDiaryStore = create<DiaryState>()(
         return nextEntry;
       },
 
+      /** 대상 날짜의 일기와 연결된 로컬 이미지 파일을 먼저 정리한 뒤 스토어에서 제거 */
       deleteEntry: async (dateKey) => {
         const target = get().entries[dateKey];
         if (!target) {

@@ -33,6 +33,7 @@ import {
   toMonthKey,
 } from '@/utils/date';
 
+/** 월별 섹션 그룹 렌더링용 데이터 구조 */
 interface MonthGroup {
   monthKey: string;
   label: string;
@@ -42,6 +43,7 @@ interface MonthGroup {
 export default function DiaryListScreen() {
   const entriesMap = useDiaryStore((state) => state.entries);
 
+  /** 전체 일기 맵을 날짜 내림차순(최신순) 배열로 변환 */
   const allEntries = useMemo(
     () =>
       Object.values(entriesMap).sort((a, b) => b.date.localeCompare(a.date)),
@@ -50,6 +52,7 @@ export default function DiaryListScreen() {
 
   /** 일기를 최신순으로 정렬한 뒤 "YYYY-MM" 키 기준으로 월별 섹션 그룹 생성 */
   const monthGroups = useMemo<MonthGroup[]>(() => {
+    // Map 삽입 순서를 활용해 최신 월이 상단에 오도록 그룹핑
     const map = new Map<string, DiaryEntry[]>();
     for (const entry of allEntries) {
       const mKey = toMonthKey(entry.date);
@@ -75,6 +78,7 @@ export default function DiaryListScreen() {
         }
       />
 
+      {/* 작성된 일기가 없을 때는 빈 상태 카드와 오늘 일기 쓰기 버튼을 노출 */}
       {allEntries.length === 0 ? (
         <View style={styles.emptyWrapper}>
           <View style={styles.emptyCard}>

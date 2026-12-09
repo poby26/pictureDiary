@@ -23,6 +23,7 @@ interface AppIconProps {
  * 오늘사진일기 공식 앱 아이콘 이미지 컴포넌트
  */
 export function AppIcon({ variant = 'bar' }: AppIconProps) {
+  // 상단 앱 바(40px)와 로딩 화면(96px) 규격에 맞춰 컨테이너 크기와 라운드를 동적 결정
   const isLarge = variant === 'large';
   const size = isLarge ? 96 : 40;
 

@@ -31,8 +31,10 @@ import { useDiaryStore } from '@/store/useDiaryStore';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // AsyncStorage에서 Zustand 스토어 복원이 끝났는지 구독
   const hasHydrated = useDiaryStore((state) => state.hasHydrated);
 
+  // 디자인 시스템에서 사용하는 3종 Google Fonts 비동기 로드
   const [fontsLoaded, fontError] = useFonts({
     Jua_400Regular,
     NotoSansKR_400Regular,
@@ -41,15 +43,17 @@ export default function RootLayout() {
     JetBrainsMono_500Medium,
   });
 
-  // 폰트 로드 실패 시에도 앱이 무한 로딩에 빠지지 않도록 fontError를 허용
+  // 폰트 로드 실패 시에도 앱이 무한 로딩에 빠지지 않도록 fontError를 허용하고 스토어 복원 완료를 함께 대기
   const isReady = (fontsLoaded || Boolean(fontError)) && hasHydrated;
 
+  // 준비 완료 시점에만 네이티브 스플래시 화면을 숨겨 화면 깜빡임 방지
   useEffect(() => {
     if (isReady) {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [isReady]);
 
+  // 폰트·데이터 준비 전까지는 Stitch 01_loading 화면과 동일한 커스텀 로딩 뷰 노출
   if (!isReady) {
     return (
       <SafeAreaProvider>
